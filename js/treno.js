@@ -1,6 +1,6 @@
 /* ---------- FASE 4: trenó ---------- */
-async function voo() {
-  const livre = S.fase >= 4; // depois de vencer, vira modo infinito pelo recorde
+async function voo(livre = S.fase >= 4) {
+  // livre: modo infinito pelo recorde, sem ajuda automática (usado em /game e depois de vencer)
   const t = mostra(`<section class="tela tj"><canvas class="cv"></canvas><div class="placar" id="pl">0</div><div class="rec">Recorde <b id="rc">${S.recorde}</b></div></section>`, { jogo: true });
   const v = vez, [tr, co, ...fv] = await Promise.all([sprite(ARTE.treno), sprite(ARTE.coracao()), ...CONFIG.fotosVoo.map(foto)]);
   if (v !== vez) return; SOM.volumeMusica(.22);
@@ -10,8 +10,8 @@ async function voo() {
   const placar = () => { const p = $("#pl", t); p.textContent = J.n; p.classList.remove("pula"); void p.offsetWidth; p.classList.add("pula"); };
 
   function novo() {
-    const e = facil(3), n = livre ? 0 : S.checkpoint; seg = false;
-    J = { fase: "pronto", e, n, y: 350, vy: 0, canos: [], cor: [], dist: 0, treme: 0, flash: 0, inv: 0, escudo: [0, 0, 1, 3, 99][e],  voa: null, ultimo: 350, prox: 0, pops: [], rastro: [], msg: n ? "Checkpoint: você começa com " + n + "!" : "" };
+    const e = livre ? 0 : facil(3), n = livre ? 0 : S.checkpoint; seg = false;
+    J = { fase: "pronto", e, n, rec0: S.recorde, y: 350, vy: 0, canos: [], cor: [], dist: 0, treme: 0, flash: 0, inv: 0, escudo: [0, 0, 1, 3, 99][e],  voa: null, ultimo: 350, prox: 0, pops: [], rastro: [], msg: n ? "Checkpoint: você começa com " + n + "!" : "" };
     placar();
   }
   const nivel = () => Math.floor(J.n / 5);
@@ -26,7 +26,7 @@ async function voo() {
   function soma(k, x, y, s) {
     const ant = J.n; J.n += k; J.pops.push({ x, y, s, t: 0 }); placar();
     if (J.n > S.recorde) { S.recorde = J.n; $("#rc", t).textContent = J.n; }
-    for (let m = Math.floor(ant / 5) * 5 + 5; m <= J.n; m += 5) { const f = fv[m / 5 - 1]; if (f) J.voa = { f, x: P.W + 90 }; if (m % 10 === 0 && m < META && !livre) { S.checkpoint = m; J.msg = "Checkpoint! Daqui você não volta 🎉"; J.msgT = 2.4; } }
+    for (let m = Math.floor(ant / 5) * 5 + 5; m <= J.n; m += 5) { const f = fv[livre ? (m / 5 - 1) % fv.length : m / 5 - 1]; if (f) J.voa = { f, x: P.W + 90 }; if (m % 10 === 0 && m < META && !livre) { S.checkpoint = m; J.msg = "Checkpoint! Daqui você não volta 🎉"; J.msgT = 2.4; } }
     salva();
     if (!livre && J.n >= META && J.fase === "voando") { J.fase = "venceu"; S.checkpoint = 0; salva(); FX.confete(120); SOM.toca("sinos"); const q = vez; setTimeout(() => q === vez && venceu(3), 1500); }
   }
@@ -34,10 +34,10 @@ async function voo() {
     if (J.inv > 0) return;
     if (J.escudo > 0) { J.escudo--; J.inv = 1.4; J.treme = .5; J.pops.push({ x: TX + 20, y: J.y - 50, s: "Protegida!", t: 0 }); SOM.toca("carvao"); return; }
     J.fase = "caiu"; J.treme = 1; J.flash = 1; J.vy = -250; SOM.toca("batida"); if (navigator.vibrate) navigator.vibrate([60, 40, 90]);
-    perdeu(3); const q = vez, e0 = J.e;
+    if (!livre) perdeu(3); const q = vez, e0 = J.e, novoRec = livre && J.n > J.rec0;
     setTimeout(() => {
-      if (q !== vez) return; const e = facil(3);
-      const p = painel(t, `<p class="grande">${J.n}</p><h2>${esc(sorteia(CONFIG.frasesBatida))}</h2><p>${e > e0 ? ["", "Deixei os vãos maiores pra você 😉", "Agora o trenó tem um escudo 🛡️", "Agora o trenó tem três escudos 🛡️", "Trenó mágico ligado: você não bate mais ✨"][e] : `Recorde: ${S.recorde}`}</p><button class="bt">Tentar de novo</button>`, "baixo");
+      if (q !== vez) return; const e = livre ? 0 : facil(3); if (novoRec) { FX.confete(110); SOM.toca("vitoria"); }
+      const p = painel(t, `<p class="grande">${J.n}</p><h2>${esc(sorteia(CONFIG.frasesBatida))}</h2><p>${e > e0 ? ["", "Deixei os vãos maiores pra você 😉", "Agora o trenó tem um escudo 🛡️", "Agora o trenó tem três escudos 🛡️", "Trenó mágico ligado: você não bate mais ✨"][e] : novoRec ? "Novo recorde! 🏆" : `Recorde: ${S.recorde}`}</p><button class="bt">Tentar de novo</button>`, "baixo");
       $(".bt", p).onclick = () => { SOM.toca("toque"); p.remove(); novo(); };
     }, 420);
   }
